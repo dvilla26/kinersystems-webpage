@@ -12,12 +12,12 @@ Abrir: `http://127.0.0.1:4173`
 
 ## Publicación en GitHub Pages
 
-1. Inicializar repositorio local y crear repositorio público en GitHub (por ejemplo `dvilla26/kinersystems-web`):
+1. Inicializar repositorio local y crear repositorio público en GitHub (`dvilla26/kinersystems-webpage`):
    ```powershell
    git -C "C:\dev\kinersystems" init -b main
    git -C "C:\dev\kinersystems" add .
    git -C "C:\dev\kinersystems" commit -m "Landing inicial de KinerSystems"
-   gh repo create dvilla26/kinersystems-web --public --source "C:\dev\kinersystems" --push
+   gh repo create dvilla26/kinersystems-webpage --public --source "C:\dev\kinersystems" --push
    ```
 2. En GitHub, abrir **Settings → Pages**:
    - **Source:** `Deploy from a branch`
