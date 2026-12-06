@@ -34,7 +34,7 @@
   }
 
   function applyLanguage(lang) {
-    const selected = copy[lang] ? lang : "es";
+    const selected = copy[lang] ? lang : "en";
     const dict = copy[selected];
 
     document.documentElement.lang = selected;
@@ -72,8 +72,7 @@
     } catch {
       // Ignore storage errors.
     }
-    const browserLang = (navigator.language || "es").toLowerCase();
-    return browserLang.startsWith("en") ? "en" : "es";
+    return "en";
   }
 
   buttons.forEach((btn) => {
