@@ -43,6 +43,7 @@
   <div class="card hidden" id="panel">
     <p>Sesión: <b id="who"></b> · <a href="#" id="logout" style="color:var(--acc)">Salir</a></p>
     <button id="dl">Descargar el instalador (beta)</button>
+    <button id="adm" class="hidden" style="margin-top:8px;background:transparent;color:var(--txt);border:1px solid var(--line)">Ir a Administración</button>
     <div class="msg" id="dlMsg"></div>
     <ol>
       <li>Ejecuta el archivo descargado; si Windows muestra un aviso de SmartScreen, elige «Más información» y «Ejecutar de todas formas».</li>
@@ -72,7 +73,14 @@ function setMode(m) {
   $("go").textContent = setting ? "Guardar contraseña" : m === "in" ? "Entrar" : m === "up" ? "Crear cuenta" : "Enviar enlace";
 }
 function logout() { session = null; setting = false; $("panel").classList.add("hidden"); $("login").classList.remove("hidden"); $("pass").value = ""; setMode("in"); }
-function enter() { $("who").textContent = session.email; $("login").classList.add("hidden"); $("panel").classList.remove("hidden"); $("dlMsg").textContent = ""; }
+async function enter() {
+  $("who").textContent = session.email; $("login").classList.add("hidden"); $("panel").classList.remove("hidden"); $("dlMsg").textContent = ""; $("adm").classList.add("hidden");
+  try {
+    const r = await fetch(URL_BASE + "/functions/v1/admin", { method: "POST", headers: { ...H, authorization: "Bearer " + session.token }, body: JSON.stringify({ action: "me" }) });
+    if (r.ok) $("adm").classList.remove("hidden");
+  } catch { /* sin conexión: solo descargas */ }
+}
+$("adm").onclick = () => { sessionStorage.setItem("kiner-admin", JSON.stringify({ access_token: session.token, email: session.email })); location.href = "/admin/"; };
 function newPass() {
   const p1 = $("np1").value;
   if (p1.length < 8) { say("La contraseña debe tener al menos 8 caracteres.", true); return null; }

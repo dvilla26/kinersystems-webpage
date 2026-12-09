@@ -384,3 +384,15 @@ body {
     animation: none;
   }
 }
+
+.header-right { display: flex; align-items: center; gap: 18px; }
+.access-link {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  opacity: 0.35;
+  text-decoration: none;
+  transition: opacity 0.2s ease;
+}
+.access-link:hover, .access-link:focus-visible { opacity: 0.9; }

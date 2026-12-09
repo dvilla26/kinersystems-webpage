@@ -11,6 +11,7 @@
       statusMain: "EN CONSTRUCCIÓN",
       statusSub: "PRÓXIMAMENTE",
       footerTag: "Análisis y Diseño Inteligente",
+      access: "Acceso",
     },
     en: {
       title: "KINER Systems — Under Construction · Coming Soon",
@@ -21,6 +22,7 @@
       statusMain: "UNDER CONSTRUCTION",
       statusSub: "COMING SOON",
       footerTag: "Smart Analysis and Design",
+      access: "Sign in",
     },
   };
 
