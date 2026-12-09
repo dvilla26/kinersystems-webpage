@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>KINER Systems · Administración</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --line:#334155; --txt:#e2e8f0; --mut:#94a3b8; --acc:#38bdf8; --bad:#f87171; --ok:#4ade80; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui,Segoe UI,sans-serif; background:var(--bg); color:var(--txt); }
+  main { max-width:920px; margin:0 auto; padding:20px 14px 60px; }
+  h1 { font-size:20px; margin:0 0 4px; } h2 { font-size:16px; margin:26px 0 10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:14px; }
+  input,button { font:inherit; padding:9px 11px; border-radius:8px; border:1px solid var(--line); background:#0b1220; color:var(--txt); }
+  input { width:100%; margin:4px 0 10px; }
+  button { cursor:pointer; background:var(--acc); color:#04121f; border:0; font-weight:600; }
+  button.sec { background:transparent; color:var(--txt); border:1px solid var(--line); font-weight:400; }
+  button.bad { background:var(--bad); color:#210606; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; } .row > * { flex:1 1 140px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; } th,td { text-align:left; padding:7px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--mut); font-weight:500; } .tag { padding:2px 8px; border-radius:99px; font-size:12px; }
+  .active { background:#14532d; color:var(--ok); } .revoked { background:#450a0a; color:var(--bad); } .pending { background:#3b2f05; color:#facc15; }
+  .msg { min-height:22px; color:var(--mut); } .err { color:var(--bad); } .scroll { overflow-x:auto; } .hidden { display:none; }
+  small { color:var(--mut); }
+</style>
+</head>
+<body>
+<main>
+  <h1>KINER Systems · Administración</h1>
+  <small>Acceso restringido. Beta de KINER Structures.</small>
+
+  <section id="login" class="card" style="margin-top:16px">
+    <label>Correo del administrador<input id="email" type="email" autocomplete="email"></label>
+    <div id="codeBox" class="hidden"><label>Código recibido por correo<input id="code" inputmode="numeric" maxlength="10" autocomplete="one-time-code"></label></div>
+    <button id="go">Enviar código</button>
+    <p id="loginMsg" class="msg"></p>
+  </section>
+
+  <section id="panel" class="hidden">
+    <p class="msg">Sesión: <b id="who"></b> · <a href="#" id="logout" style="color:var(--acc)">Salir</a></p>
+
+    <h2>Invitar a un usuario</h2>
+    <div class="card">
+      <div class="row">
+        <label>Correo<input id="invEmail" type="email" placeholder="persona@empresa.com"></label>
+        <label>Equipos<input id="invDevices" type="number" min="1" max="10" value="2"></label>
+        <label>Vence (opcional)<input id="invExp" type="date"></label>
+      </div>
+      <label>Nota (opcional)<input id="invNote" placeholder="Ej.: Ing. Pérez, beta 1"></label>
+      <button id="invite">Invitar</button>
+      <p id="invMsg" class="msg"></p>
+    </div>
+
+    <h2>Usuarios e invitaciones</h2>
+    <div class="card scroll"><table id="users"></table></div>
+  </section>
+</main>
+<script>
+const URL_BASE = "https://vjusuoifhtseerqemmsv.supabase.co";
+const KEY = "sb_publishable_4T2s0AUxArO9cF0mCqKLjg_TC050lSZ";
+const $ = id => document.getElementById(id);
+let session = JSON.parse(sessionStorage.getItem("kiner-admin") || "null");
+let codeSent = false;
+
+async function auth(path, body) {
+  const r = await fetch(URL_BASE + "/auth/v1/" + path, { method: "POST", headers: { apikey: KEY, "content-type": "application/json" }, body: JSON.stringify(body) });
+  return { ok: r.ok, status: r.status, data: await r.json().catch(() => ({})) };
+}
+async function api(action, extra = {}) {
+  const r = await fetch(URL_BASE + "/functions/v1/admin", { method: "POST", headers: { apikey: KEY, authorization: "Bearer " + session.access_token, "content-type": "application/json" }, body: JSON.stringify({ action, ...extra }) });
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401 || r.status === 403) { logout(); throw new Error(r.status === 403 ? "Este correo no es administrador." : "Sesión vencida."); }
+  if (!r.ok) throw new Error(data.error || "Error " + r.status);
+  return data;
+}
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function logout() { sessionStorage.removeItem("kiner-admin"); session = null; $("panel").classList.add("hidden"); $("login").classList.remove("hidden"); codeSent = false; $("codeBox").classList.add("hidden"); $("go").textContent = "Enviar código"; }
+
+$("go").onclick = async () => {
+  const email = $("email").value.trim().toLowerCase(); $("loginMsg").className = "msg";
+  if (!codeSent) {
+    $("loginMsg").textContent = "Enviando…";
+    const r = await auth("otp", { email, create_user: true });
+    if (!r.ok) { $("loginMsg").className = "msg err"; $("loginMsg").textContent = "No se pudo enviar el código."; return; }
+    codeSent = true; $("codeBox").classList.remove("hidden"); $("go").textContent = "Entrar"; $("loginMsg").textContent = "Revise su correo y escriba el código.";
+  } else {
+    $("loginMsg").textContent = "Verificando…";
+    const r = await auth("verify", { type: "email", email, token: $("code").value.trim() });
+    if (!r.ok) { $("loginMsg").className = "msg err"; $("loginMsg").textContent = "Código incorrecto o vencido."; return; }
+    session = { access_token: r.data.access_token, email }; sessionStorage.setItem("kiner-admin", JSON.stringify(session));
+    await start();
+  }
+};
+$("logout").onclick = e => { e.preventDefault(); logout(); };
+
+async function start() {
+  try {
+    const me = await api("me");
+    $("who").textContent = me.email; $("login").classList.add("hidden"); $("panel").classList.remove("hidden"); await refresh();
+  } catch (e) { $("loginMsg").className = "msg err"; $("loginMsg").textContent = e.message; }
+}
+async function refresh() {
+  const d = await api("list");
+  const lic = new Map(d.licenses.map(l => [l.email, l]));
+  const devs = id => d.devices.filter(x => x.user_id === id);
+  let h = "<tr><th>Correo</th><th>Estado</th><th>Equipos</th><th>Vence</th><th></th></tr>";
+  for (const i of d.invitations) {
+    const l = lic.get(i.email);
+    const st = !l ? ["pending", "Invitado"] : l.status === "active" ? ["active", "Activo"] : ["revoked", "Revocado"];
+    const dv = l ? devs(l.user_id) : [];
+    const dvHtml = dv.map(x => `<div><small>${esc(x.name || "equipo")} · v${esc(x.app_version || "?")} · ${new Date(x.last_seen).toLocaleDateString()}${x.revoked ? " (desactivado)" : ""} <a href="#" data-dev="${x.id}" style="color:var(--bad)">quitar</a></small></div>`).join("");
+    const acts = (l ? `<button class="sec" data-st="${l.user_id}" data-to="${l.status === "active" ? "revoked" : "active"}">${l.status === "active" ? "Revocar" : "Reactivar"}</button> ` : "") + `<button class="sec" data-rm="${esc(i.email)}">Eliminar</button>`;
+    h += `<tr><td>${esc(i.email)}<br><small>${esc(i.note || "")}</small></td><td><span class="tag ${st[0]}">${st[1]}</span></td><td>${dv.filter(x => !x.revoked).length}/${i.max_devices}${dvHtml}</td><td>${i.expires_at ? new Date(i.expires_at).toLocaleDateString() : "—"}</td><td>${acts}</td></tr>`;
+  }
+  $("users").innerHTML = h;
+}
+$("users").onclick = async e => {
+  const t = e.target; e.preventDefault?.();
+  try {
+    if (t.dataset.st) await api("set_status", { user_id: t.dataset.st, status: t.dataset.to });
+    else if (t.dataset.rm) { if (!confirm("¿Eliminar la invitación y revocar la licencia de " + t.dataset.rm + "?")) return; await api("remove_invitation", { email: t.dataset.rm }); }
+    else if (t.dataset.dev) await api("remove_device", { device_id: t.dataset.dev });
+    else return;
+    await refresh();
+  } catch (err) { alert(err.message); }
+};
+$("invite").onclick = async () => {
+  $("invMsg").className = "msg";
+  try {
+    const email = $("invEmail").value.trim();
+    await api("invite", { email, max_devices: +$("invDevices").value || 2, expires_at: $("invExp").value || null, note: $("invNote").value });
+    $("invMsg").textContent = "Listo: " + email + " ya puede entrar a KINER Structures con ese correo (recibirá un código al iniciar sesión).";
+    $("invEmail").value = ""; $("invNote").value = ""; await refresh();
+  } catch (e) { $("invMsg").className = "msg err"; $("invMsg").textContent = e.message === "bad_email" ? "Correo no válido." : e.message; }
+};
+if (session) start();
+</script>
+</body>
+</html>
