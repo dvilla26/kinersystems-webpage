@@ -148,6 +148,7 @@ $("dl").onclick = async () => {
   const u = await r.json().catch(() => ({}));
   if (!r.ok || !u.email) return say("El enlace no es válido. Solicita uno nuevo.", true);
   session = { token, email: u.email };
+  if (h.get("type") === "invite") { setting = true; setMode("in"); say("Tu correo quedó confirmado. Crea tu contraseña para continuar."); return; }
   if (h.get("type") === "recovery") { setting = true; setMode("in"); say("Elige tu contraseña nueva."); return; }
   enter();
 })();

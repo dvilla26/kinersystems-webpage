@@ -127,7 +127,8 @@ async function refresh() {
     const st = !l ? ["pending", "Invitado"] : l.status === "active" ? ["active", "Activo"] : ["revoked", "Revocado"];
     const dv = l ? devs(l.user_id) : [];
     const dvHtml = dv.map(x => `<div><small>${esc(x.name || "equipo")} · v${esc(x.app_version || "?")} · ${new Date(x.last_seen).toLocaleDateString()}${x.revoked ? " (desactivado)" : ""} <a href="#" data-dev="${x.id}" style="color:var(--bad)">quitar</a></small></div>`).join("");
-    const acts = (l ? `<button class="sec" data-pw="${l.user_id}">Nueva contraseña</button> <button class="sec" data-st="${l.user_id}" data-to="${l.status === "active" ? "revoked" : "active"}">${l.status === "active" ? "Revocar" : "Reactivar"}</button> ` : "") + `<button class="sec" data-rm="${esc(i.email)}">Eliminar</button>`;
+    const resend = l ? "" : `<button class="sec" data-re="${esc(i.email)}" data-max="${i.max_devices}" data-exp="${esc(i.expires_at || "")}">Reenviar</button> `;
+    const acts = resend + (l ?`<button class="sec" data-pw="${l.user_id}">Nueva contraseña</button> <button class="sec" data-st="${l.user_id}" data-to="${l.status === "active" ? "revoked" : "active"}">${l.status === "active" ? "Revocar" : "Reactivar"}</button> ` : "") + `<button class="sec" data-rm="${esc(i.email)}">Eliminar</button>`;
     h += `<tr><td>${esc(i.email)}<br><small>${esc(i.note || "")}</small></td><td><span class="tag ${st[0]}">${st[1]}</span></td><td>${dv.filter(x => !x.revoked).length}/${i.max_devices}${dvHtml}</td><td>${i.expires_at ? new Date(i.expires_at).toLocaleDateString() : "—"}</td><td>${acts}</td></tr>`;
   }
   $("users").innerHTML = h;
@@ -135,6 +136,7 @@ async function refresh() {
 $("users").onclick = async e => {
   const t = e.target; e.preventDefault?.();
   try {
+    if (t.dataset.re) { $("invMsg").className = "msg"; showSent(await api("invite", { email: t.dataset.re, max_devices: +t.dataset.max || 2, expires_at: t.dataset.exp || null })); return; }
     if (t.dataset.st) await api("set_status", { user_id: t.dataset.st, status: t.dataset.to });
     else if (t.dataset.pw) { if (!confirm("¿Generar una nueva contraseña temporal? La actual dejará de servir.")) return; showCred(await api("reset_password", { user_id: t.dataset.pw })); return; }
     else if (t.dataset.rm) { if (!confirm("¿Eliminar la invitación y revocar la licencia de " + t.dataset.rm + "?")) return; await api("remove_invitation", { email: t.dataset.rm }); }
@@ -148,11 +150,18 @@ $("invite").onclick = async () => {
   try {
     const email = $("invEmail").value.trim();
     const res = await api("invite", { email, max_devices: +$("invDevices").value || 2, expires_at: $("invExp").value || null, note: $("invNote").value });
-    $("invMsg").textContent = res.has_account ? res.email + " ya tenía cuenta: se actualizaron sus límites y se reactivó." : "Invitación registrada para " + res.email + ". Envíele el mensaje.";
-    if (!res.has_account) showInvite(res);
+    showSent(res);
     $("invEmail").value = ""; $("invNote").value = ""; await refresh();
   } catch (e) { $("invMsg").className = "msg err"; $("invMsg").textContent = e.message === "bad_email" ? "Correo no válido." : e.message; }
 };
+function showSent(res) {
+  const m = $("invMsg");
+  if (res.has_account) { m.textContent = res.email + " ya tenía cuenta: se actualizaron sus límites y se reactivó."; return; }
+  if (res.email_sent) { m.textContent = "Invitación enviada a " + res.email + ". Recibirá un enlace para crear su contraseña y entrar a las descargas."; return; }
+  m.className = "msg err";
+  m.textContent = "Se registró la invitación, pero no se pudo enviar el correo (" + (res.mail_error || "error") + "). Use «Reenviar» en unos minutos o envíe el mensaje manualmente.";
+  showInvite(res);
+}
 function showInvite(res) {
   $("credHint").textContent = "Mensaje para el invitado:";
   $("credText").value = ["Hola, te invité a la beta de KINER Structures.", "", "1) Entra a https://kinersystems.com/descargas/ y elige «Crear cuenta» con este correo: " + res.email, "2) Crea tu contraseña y confirma tu correo con el mensaje que te llegará.", "3) Inicia sesión, descarga el instalador e ingresa al programa con el mismo correo y contraseña (se requiere Internet)."].join("\n");
