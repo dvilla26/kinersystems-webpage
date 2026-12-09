@@ -31,9 +31,16 @@
   <small>Acceso restringido. Beta de KINER Structures.</small>
 
   <section id="login" class="card" style="margin-top:16px">
-    <label>Correo del administrador<input id="email" type="email" autocomplete="email"></label>
-    <div id="codeBox" class="hidden"><label>Código recibido por correo<input id="code" inputmode="numeric" maxlength="10" autocomplete="one-time-code"></label></div>
-    <button id="go">Enviar código</button>
+    <div id="loginBox">
+      <label>Correo del administrador<input id="email" type="email" autocomplete="username"></label>
+      <label>Contraseña<input id="pass" type="password" autocomplete="current-password"></label>
+    </div>
+    <div id="changeBox" class="hidden">
+      <p>Primer ingreso: elija su contraseña (mínimo 8 caracteres).</p>
+      <label>Nueva contraseña<input id="np1" type="password" autocomplete="new-password"></label>
+      <label>Repita la nueva contraseña<input id="np2" type="password" autocomplete="new-password"></label>
+    </div>
+    <button id="go">Entrar</button>
     <p id="loginMsg" class="msg"></p>
   </section>
 
@@ -48,8 +55,13 @@
         <label>Vence (opcional)<input id="invExp" type="date"></label>
       </div>
       <label>Nota (opcional)<input id="invNote" placeholder="Ej.: Ing. Pérez, beta 1"></label>
-      <button id="invite">Invitar</button>
+      <button id="invite">Invitar y crear cuenta</button>
       <p id="invMsg" class="msg"></p>
+      <div id="credBox" class="hidden card" style="margin:10px 0 0">
+        <small>Contraseña temporal (se muestra una sola vez). Envíela al invitado:</small>
+        <textarea id="credText" rows="6" readonly style="width:100%;margin:6px 0;background:#0b1220;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit"></textarea>
+        <button class="sec" id="copyCred">Copiar mensaje</button>
+      </div>
     </div>
 
     <h2>Usuarios e invitaciones</h2>
@@ -61,7 +73,7 @@ const URL_BASE = "https://vjusuoifhtseerqemmsv.supabase.co";
 const KEY = "sb_publishable_4T2s0AUxArO9cF0mCqKLjg_TC050lSZ";
 const $ = id => document.getElementById(id);
 let session = JSON.parse(sessionStorage.getItem("kiner-admin") || "null");
-let codeSent = false;
+let changing = false;
 
 async function auth(path, body) {
   const r = await fetch(URL_BASE + "/auth/v1/" + path, { method: "POST", headers: { apikey: KEY, "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -75,28 +87,33 @@ async function api(action, extra = {}) {
   return data;
 }
 function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
-function logout() { sessionStorage.removeItem("kiner-admin"); session = null; $("panel").classList.add("hidden"); $("login").classList.remove("hidden"); codeSent = false; $("codeBox").classList.add("hidden"); $("go").textContent = "Enviar código"; }
+function logout() { sessionStorage.removeItem("kiner-admin"); session = null; $("panel").classList.add("hidden"); $("login").classList.remove("hidden"); changing = false; $("changeBox").classList.add("hidden"); $("loginBox").classList.remove("hidden"); }
 
 $("go").onclick = async () => {
   const email = $("email").value.trim().toLowerCase(); $("loginMsg").className = "msg";
-  if (!codeSent) {
-    $("loginMsg").textContent = "Enviando…";
-    const r = await auth("otp", { email, create_user: true });
-    if (!r.ok) { $("loginMsg").className = "msg err"; $("loginMsg").textContent = "No se pudo enviar el código."; return; }
-    codeSent = true; $("codeBox").classList.remove("hidden"); $("go").textContent = "Entrar"; $("loginMsg").textContent = "Revise su correo y escriba el código.";
-  } else {
-    $("loginMsg").textContent = "Verificando…";
-    const r = await auth("verify", { type: "email", email, token: $("code").value.trim() });
-    if (!r.ok) { $("loginMsg").className = "msg err"; $("loginMsg").textContent = "Código incorrecto o vencido."; return; }
-    session = { access_token: r.data.access_token, email }; sessionStorage.setItem("kiner-admin", JSON.stringify(session));
-    await start();
+  if (changing) {
+    const p1 = $("np1").value;
+    if (p1.length < 8) return fail("La contraseña debe tener al menos 8 caracteres.");
+    if (p1 !== $("np2").value) return fail("Las contraseñas no coinciden.");
+    const r = await fetch(URL_BASE + "/auth/v1/user", { method: "PUT", headers: { apikey: KEY, authorization: "Bearer " + session.access_token, "content-type": "application/json" }, body: JSON.stringify({ password: p1, data: { must_change_password: false } }) });
+    if (!r.ok) return fail("No se pudo cambiar la contraseña (¿muy corta o igual a la anterior?).");
+    changing = false; $("changeBox").classList.add("hidden"); $("loginBox").classList.remove("hidden"); $("pass").value = ""; await start(); return;
   }
+  $("loginMsg").textContent = "Verificando…";
+  const r = await auth("token?grant_type=password", { email, password: $("pass").value });
+  if (!r.ok) return fail("Correo o contraseña incorrectos.");
+  session = { access_token: r.data.access_token, email };
+  sessionStorage.setItem("kiner-admin", JSON.stringify(session));
+  await start();
 };
+function fail(t) { $("loginMsg").className = "msg err"; $("loginMsg").textContent = t; }
 $("logout").onclick = e => { e.preventDefault(); logout(); };
 
 async function start() {
   try {
     const me = await api("me");
+    if (me.must_change_password) { changing = true; $("loginBox").classList.add("hidden"); $("changeBox").classList.remove("hidden"); $("go").textContent = "Cambiar contraseña"; $("loginMsg").textContent = ""; return; }
+    $("go").textContent = "Entrar";
     $("who").textContent = me.email; $("login").classList.add("hidden"); $("panel").classList.remove("hidden"); await refresh();
   } catch (e) { $("loginMsg").className = "msg err"; $("loginMsg").textContent = e.message; }
 }
@@ -110,7 +127,7 @@ async function refresh() {
     const st = !l ? ["pending", "Invitado"] : l.status === "active" ? ["active", "Activo"] : ["revoked", "Revocado"];
     const dv = l ? devs(l.user_id) : [];
     const dvHtml = dv.map(x => `<div><small>${esc(x.name || "equipo")} · v${esc(x.app_version || "?")} · ${new Date(x.last_seen).toLocaleDateString()}${x.revoked ? " (desactivado)" : ""} <a href="#" data-dev="${x.id}" style="color:var(--bad)">quitar</a></small></div>`).join("");
-    const acts = (l ? `<button class="sec" data-st="${l.user_id}" data-to="${l.status === "active" ? "revoked" : "active"}">${l.status === "active" ? "Revocar" : "Reactivar"}</button> ` : "") + `<button class="sec" data-rm="${esc(i.email)}">Eliminar</button>`;
+    const acts = (l ? `<button class="sec" data-pw="${l.user_id}">Nueva contraseña</button> <button class="sec" data-st="${l.user_id}" data-to="${l.status === "active" ? "revoked" : "active"}">${l.status === "active" ? "Revocar" : "Reactivar"}</button> ` : "") + `<button class="sec" data-rm="${esc(i.email)}">Eliminar</button>`;
     h += `<tr><td>${esc(i.email)}<br><small>${esc(i.note || "")}</small></td><td><span class="tag ${st[0]}">${st[1]}</span></td><td>${dv.filter(x => !x.revoked).length}/${i.max_devices}${dvHtml}</td><td>${i.expires_at ? new Date(i.expires_at).toLocaleDateString() : "—"}</td><td>${acts}</td></tr>`;
   }
   $("users").innerHTML = h;
@@ -119,6 +136,7 @@ $("users").onclick = async e => {
   const t = e.target; e.preventDefault?.();
   try {
     if (t.dataset.st) await api("set_status", { user_id: t.dataset.st, status: t.dataset.to });
+    else if (t.dataset.pw) { if (!confirm("¿Generar una nueva contraseña temporal? La actual dejará de servir.")) return; showCred(await api("reset_password", { user_id: t.dataset.pw })); return; }
     else if (t.dataset.rm) { if (!confirm("¿Eliminar la invitación y revocar la licencia de " + t.dataset.rm + "?")) return; await api("remove_invitation", { email: t.dataset.rm }); }
     else if (t.dataset.dev) await api("remove_device", { device_id: t.dataset.dev });
     else return;
@@ -129,11 +147,17 @@ $("invite").onclick = async () => {
   $("invMsg").className = "msg";
   try {
     const email = $("invEmail").value.trim();
-    await api("invite", { email, max_devices: +$("invDevices").value || 2, expires_at: $("invExp").value || null, note: $("invNote").value });
-    $("invMsg").textContent = "Listo: " + email + " ya puede entrar a KINER Structures con ese correo (recibirá un código al iniciar sesión).";
+    const res = await api("invite", { email, max_devices: +$("invDevices").value || 2, expires_at: $("invExp").value || null, note: $("invNote").value });
+    $("invMsg").textContent = res.temp_password ? "Cuenta creada para " + res.email + "." : res.email + " ya tenía cuenta: se actualizaron sus límites y se reactivó.";
+    if (res.temp_password) showCred(res);
     $("invEmail").value = ""; $("invNote").value = ""; await refresh();
   } catch (e) { $("invMsg").className = "msg err"; $("invMsg").textContent = e.message === "bad_email" ? "Correo no válido." : e.message; }
 };
+function showCred(res) {
+  $("credText").value = ["Hola, te invité a la beta de KINER Structures.", "", "Usuario: " + res.email, "Contraseña temporal: " + res.temp_password, "", "Abre el programa, inicia sesión con esos datos y elige tu propia contraseña (se requiere Internet)."].join("\n");
+  $("credBox").classList.remove("hidden");
+}
+$("copyCred").onclick = async () => { await navigator.clipboard.writeText($("credText").value); $("copyCred").textContent = "Copiado"; setTimeout(() => $("copyCred").textContent = "Copiar mensaje", 1500); };
 if (session) start();
 </script>
 </body>
