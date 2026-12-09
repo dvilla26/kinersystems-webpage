@@ -55,10 +55,10 @@
         <label>Vence (opcional)<input id="invExp" type="date"></label>
       </div>
       <label>Nota (opcional)<input id="invNote" placeholder="Ej.: Ing. Pérez, beta 1"></label>
-      <button id="invite">Invitar y crear cuenta</button>
+      <button id="invite">Invitar</button>
       <p id="invMsg" class="msg"></p>
       <div id="credBox" class="hidden card" style="margin:10px 0 0">
-        <small>Contraseña temporal (se muestra una sola vez). Envíela al invitado:</small>
+        <small id="credHint">Mensaje para el invitado (se muestra una sola vez):</small>
         <textarea id="credText" rows="6" readonly style="width:100%;margin:6px 0;background:#0b1220;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit"></textarea>
         <button class="sec" id="copyCred">Copiar mensaje</button>
       </div>
@@ -148,12 +148,18 @@ $("invite").onclick = async () => {
   try {
     const email = $("invEmail").value.trim();
     const res = await api("invite", { email, max_devices: +$("invDevices").value || 2, expires_at: $("invExp").value || null, note: $("invNote").value });
-    $("invMsg").textContent = res.temp_password ? "Cuenta creada para " + res.email + "." : res.email + " ya tenía cuenta: se actualizaron sus límites y se reactivó.";
-    if (res.temp_password) showCred(res);
+    $("invMsg").textContent = res.has_account ? res.email + " ya tenía cuenta: se actualizaron sus límites y se reactivó." : "Invitación registrada para " + res.email + ". Envíele el mensaje.";
+    if (!res.has_account) showInvite(res);
     $("invEmail").value = ""; $("invNote").value = ""; await refresh();
   } catch (e) { $("invMsg").className = "msg err"; $("invMsg").textContent = e.message === "bad_email" ? "Correo no válido." : e.message; }
 };
+function showInvite(res) {
+  $("credHint").textContent = "Mensaje para el invitado:";
+  $("credText").value = ["Hola, te invité a la beta de KINER Structures.", "", "1) Entra a https://kinersystems.com/descargas/ y elige «Crear cuenta» con este correo: " + res.email, "2) Crea tu contraseña y confirma tu correo con el mensaje que te llegará.", "3) Inicia sesión, descarga el instalador e ingresa al programa con el mismo correo y contraseña (se requiere Internet)."].join("\n");
+  $("credBox").classList.remove("hidden");
+}
 function showCred(res) {
+  $("credHint").textContent = "Contraseña temporal (se muestra una sola vez). Envíela al usuario:";
   $("credText").value = ["Hola, te invité a la beta de KINER Structures.", "", "Usuario: " + res.email, "Contraseña temporal: " + res.temp_password, "", "Abre el programa, inicia sesión con esos datos y elige tu propia contraseña (se requiere Internet)."].join("\n");
   $("credBox").classList.remove("hidden");
 }

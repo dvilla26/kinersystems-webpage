@@ -16,26 +16,28 @@
   input { width:100%; margin:4px 0 10px; }
   button { cursor:pointer; background:var(--acc); color:#04121f; border:0; font-weight:600; width:100%; }
   .msg { min-height:22px; color:var(--mut); } .err { color:var(--bad); } .hidden { display:none; }
+  .tabs { display:flex; gap:14px; margin-bottom:12px; font-size:14px; } .tabs a { color:var(--mut); text-decoration:none; } .tabs a.on { color:var(--acc); font-weight:600; border-bottom:2px solid var(--acc); }
   small, p { color:var(--mut); } ol { color:var(--mut); padding-left:20px; }
 </style>
 </head>
 <body>
 <main>
   <h1>KINER Structures · Descargas</h1>
-  <p>Acceso solo para usuarios invitados. Entra con el correo y la contraseña que te enviaron.</p>
+  <p>Acceso solo para usuarios invitados. Si ya te invitaron, crea tu cuenta con ese mismo correo y confirma tu correo; si ya tienes cuenta, entra.</p>
 
   <div class="card" id="login">
-    <div id="loginBox">
-      <label>Correo<input id="email" type="email" autocomplete="username"></label>
-      <label>Contraseña<input id="pass" type="password" autocomplete="current-password"></label>
+    <div class="tabs" id="tabs">
+      <a href="#" data-m="in" class="on">Entrar</a><a href="#" data-m="up">Crear cuenta</a><a href="#" data-m="fo">Olvidé mi contraseña</a>
     </div>
-    <div id="changeBox" class="hidden">
-      <p>Es tu primer acceso: elige una contraseña nueva (mínimo 8 caracteres).</p>
-      <label>Contraseña nueva<input id="np1" type="password" autocomplete="new-password"></label>
+    <div id="fEmail"><label>Correo<input id="email" type="email" autocomplete="username"></label></div>
+    <div id="fPass"><label>Contraseña<input id="pass" type="password" autocomplete="current-password"></label></div>
+    <div id="fNew" class="hidden">
+      <label>Contraseña nueva (mínimo 8 caracteres)<input id="np1" type="password" autocomplete="new-password"></label>
       <label>Repetir contraseña<input id="np2" type="password" autocomplete="new-password"></label>
     </div>
     <button id="go">Entrar</button>
     <div class="msg" id="msg"></div>
+    <small id="hint"></small>
   </div>
 
   <div class="card hidden" id="panel">
@@ -54,45 +56,93 @@
 const URL_BASE = "https://vjusuoifhtseerqemmsv.supabase.co";
 const KEY = "sb_publishable_4T2s0AUxArO9cF0mCqKLjg_TC050lSZ";
 const FILE = "Kiner.Structures-beta-Setup.exe";
+const BACK = "https://kinersystems.com/descargas/";
 const $ = id => document.getElementById(id);
-let session = null, changing = false;
+const H = { apikey: KEY, "content-type": "application/json" };
+let session = null, mode = "in", setting = false;
 
 function say(t, bad) { $("msg").className = "msg" + (bad ? " err" : ""); $("msg").textContent = t; }
-function logout() { session = null; changing = false; $("panel").classList.add("hidden"); $("login").classList.remove("hidden"); $("changeBox").classList.add("hidden"); $("loginBox").classList.remove("hidden"); $("go").textContent = "Entrar"; $("pass").value = ""; }
+function setMode(m) {
+  mode = m; say(""); $("hint").textContent = "";
+  for (const a of document.querySelectorAll("#tabs a")) a.classList.toggle("on", a.dataset.m === m);
+  $("fEmail").classList.toggle("hidden", setting);
+  $("fPass").classList.toggle("hidden", setting || m !== "in");
+  $("fNew").classList.toggle("hidden", !(setting || m === "up"));
+  $("tabs").classList.toggle("hidden", setting);
+  $("go").textContent = setting ? "Guardar contraseña" : m === "in" ? "Entrar" : m === "up" ? "Crear cuenta" : "Enviar enlace";
+}
+function logout() { session = null; setting = false; $("panel").classList.add("hidden"); $("login").classList.remove("hidden"); $("pass").value = ""; setMode("in"); }
 function enter() { $("who").textContent = session.email; $("login").classList.add("hidden"); $("panel").classList.remove("hidden"); $("dlMsg").textContent = ""; }
+function newPass() {
+  const p1 = $("np1").value;
+  if (p1.length < 8) { say("La contraseña debe tener al menos 8 caracteres.", true); return null; }
+  if (p1 !== $("np2").value) { say("Las contraseñas no coinciden.", true); return null; }
+  return p1;
+}
+
+document.querySelectorAll("#tabs a").forEach(a => a.onclick = e => { e.preventDefault(); setMode(a.dataset.m); });
 
 $("go").onclick = async () => {
-  if (changing) {
-    const p1 = $("np1").value;
-    if (p1.length < 8) return say("La contraseña debe tener al menos 8 caracteres.", true);
-    if (p1 !== $("np2").value) return say("Las contraseñas no coinciden.", true);
-    const r = await fetch(URL_BASE + "/auth/v1/user", { method: "PUT", headers: { apikey: KEY, authorization: "Bearer " + session.token, "content-type": "application/json" }, body: JSON.stringify({ password: p1, data: { must_change_password: false } }) });
-    if (!r.ok) return say("No se pudo cambiar la contraseña (¿muy corta o igual a la anterior?).", true);
-    changing = false; say(""); enter(); return;
+  if (setting) {
+    const p = newPass(); if (!p) return;
+    const r = await fetch(URL_BASE + "/auth/v1/user", { method: "PUT", headers: { ...H, authorization: "Bearer " + session.token }, body: JSON.stringify({ password: p, data: { must_change_password: false } }) });
+    if (!r.ok) return say("No se pudo guardar la contraseña (¿muy corta o igual a la anterior?).", true);
+    setting = false; setMode("in"); say(""); enter(); return;
+  }
+  const email = $("email").value.trim().toLowerCase();
+  if (!email) return say("Escribe tu correo.", true);
+  if (mode === "up") {
+    const p = newPass(); if (!p) return;
+    say("Creando cuenta…");
+    const r = await fetch(URL_BASE + "/auth/v1/signup?redirect_to=" + encodeURIComponent(BACK), { method: "POST", headers: H, body: JSON.stringify({ email, password: p }) });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) { say("Listo. Te enviamos un mensaje a " + email + ": abre el enlace para confirmar tu correo y vuelve aquí.", false); $("hint").textContent = "Si no llega en unos minutos, revisa la carpeta de spam."; return; }
+    const m = (d.msg || d.message || d.error_description || "").toLowerCase();
+    if (m.includes("sending") || m.includes("rate")) return say("No se pudo enviar el correo de confirmación. Inténtalo en unos minutos o avisa al administrador.", true);
+    return say("Este correo no tiene una invitación. Pídela al administrador.", true);
+  }
+  if (mode === "fo") {
+    say("Enviando…");
+    await fetch(URL_BASE + "/auth/v1/recover?redirect_to=" + encodeURIComponent(BACK), { method: "POST", headers: H, body: JSON.stringify({ email }) });
+    say("Si el correo tiene cuenta, recibirás un enlace para elegir una contraseña nueva."); return;
   }
   say("Verificando…");
-  const email = $("email").value.trim().toLowerCase();
-  const r = await fetch(URL_BASE + "/auth/v1/token?grant_type=password", { method: "POST", headers: { apikey: KEY, "content-type": "application/json" }, body: JSON.stringify({ email, password: $("pass").value }) });
+  const r = await fetch(URL_BASE + "/auth/v1/token?grant_type=password", { method: "POST", headers: H, body: JSON.stringify({ email, password: $("pass").value }) });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) return say("Correo o contraseña incorrectos.", true);
+  if (!r.ok) return say((d.error_code === "email_not_confirmed") ? "Falta confirmar tu correo: abre el mensaje que te enviamos." : "Correo o contraseña incorrectos.", true);
   session = { token: d.access_token, email };
-  if (d.user?.user_metadata?.must_change_password) {
-    changing = true; $("loginBox").classList.add("hidden"); $("changeBox").classList.remove("hidden"); $("go").textContent = "Cambiar contraseña"; say(""); return;
-  }
+  if (d.user?.user_metadata?.must_change_password) { setting = true; setMode("in"); say("Elige tu contraseña nueva."); return; }
   say(""); enter();
 };
 $("logout").onclick = e => { e.preventDefault(); logout(); };
 
 $("dl").onclick = async () => {
   $("dlMsg").className = "msg"; $("dlMsg").textContent = "Preparando descarga…";
-  const r = await fetch(URL_BASE + "/functions/v1/feed", { method: "POST", headers: { apikey: KEY, authorization: "Bearer " + session.token, "content-type": "application/json" }, body: JSON.stringify({ file: FILE, channel: "beta" }) });
+  const r = await fetch(URL_BASE + "/functions/v1/feed", { method: "POST", headers: { ...H, authorization: "Bearer " + session.token }, body: JSON.stringify({ file: FILE, channel: "beta" }) });
   const d = await r.json().catch(() => ({}));
-  if (r.status === 403) { $("dlMsg").className = "msg err"; $("dlMsg").textContent = "Tu acceso no está activo. Contacta al administrador."; return; }
-  if (r.status === 404) { $("dlMsg").className = "msg err"; $("dlMsg").textContent = "El instalador aún no está publicado."; return; }
-  if (!r.ok || !d.url) { $("dlMsg").className = "msg err"; $("dlMsg").textContent = "No se pudo preparar la descarga. Inténtalo de nuevo."; return; }
+  const bad = t => { $("dlMsg").className = "msg err"; $("dlMsg").textContent = t; };
+  if (r.status === 403) return bad("Tu acceso no está activo. Contacta al administrador.");
+  if (r.status === 404) return bad("El instalador aún no está publicado.");
+  if (!r.ok || !d.url) return bad("No se pudo preparar la descarga. Inténtalo de nuevo.");
   $("dlMsg").textContent = "Descargando…";
   location.href = d.url;
 };
+
+// Regreso desde el enlace del correo (confirmación de cuenta o recuperación de contraseña).
+(async () => {
+  setMode("in");
+  const h = new URLSearchParams(location.hash.replace(/^#/, ""));
+  if (!h.size) return;
+  history.replaceState(null, "", location.pathname);
+  if (h.get("error_description")) return say("El enlace venció o ya se usó. Solicita uno nuevo.", true);
+  const token = h.get("access_token"); if (!token) return;
+  const r = await fetch(URL_BASE + "/auth/v1/user", { headers: { ...H, authorization: "Bearer " + token } });
+  const u = await r.json().catch(() => ({}));
+  if (!r.ok || !u.email) return say("El enlace no es válido. Solicita uno nuevo.", true);
+  session = { token, email: u.email };
+  if (h.get("type") === "recovery") { setting = true; setMode("in"); say("Elige tu contraseña nueva."); return; }
+  enter();
+})();
 </script>
 </body>
 </html>
