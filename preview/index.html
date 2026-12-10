@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>KINER Systems · Vista previa (admin)</title>
+<meta name="theme-color" content="#f4f3ef">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/app.css">
+<style>
+  .banner { background: var(--slate); color: #fff; font: 0.72rem var(--font-mono); letter-spacing: 0.08em; padding: 8px 14px; text-align: center; }
+  .banner a { color: #fff; }
+  .site-nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .site-nav .tabs { margin: 0; border: 0; gap: 20px; }
+  .site-nav .tabs a { font: 600 0.8rem var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
+  .lang { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 6px; background: rgba(255,255,255,.72); }
+  .lang button { background: transparent; color: var(--muted); padding: 4px 10px; font: 500 0.72rem var(--font-mono); }
+  .lang button.on { background: var(--slate); color: #fff; }
+  section.pg { display: none; padding-top: 34px; }
+  section.pg.on { display: block; }
+  .lead { font-size: 1.1rem; max-width: 640px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-top: 18px; }
+  .grid .card { margin: 0; text-align: center; }
+  .code { display: inline-block; background: var(--slate); color: #fff; font: 800 0.95rem var(--font-display); padding: 5px 16px; margin-bottom: 10px;
+    clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px); }
+  .grid h3 { margin: 0 0 4px; font: 700 1rem var(--font-display); }
+  .grid p { margin: 0; font-size: 0.85rem; }
+  .ph { border: 1.5px dashed var(--line-strong); border-radius: 4px; padding: 14px; color: var(--muted); font-size: 0.9rem; background: rgba(255,255,255,.5); }
+  .ph::before { content: attr(data-tag); display: block; font: 500 0.68rem var(--font-mono); letter-spacing: 0.14em; color: var(--blue-dark); margin-bottom: 4px; }
+  .cta { display: inline-block; margin-top: 14px; padding: 10px 18px; background: var(--slate); color: #fff; border-radius: 4px; text-decoration: none; font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="gate" style="padding:60px 18px;text-align:center"><p>Verificando acceso de administrador…</p></div>
+
+<div id="site" class="hidden">
+  <div class="banner">VISTA PREVIA PRIVADA · solo administradores · este contenido aún no es público · <a href="/admin/">volver al panel</a></div>
+  <main class="wide">
+    <nav class="site-nav">
+      <a class="brand" href="#home" aria-label="KINER Systems" style="margin:0"><span class="brand-mark" aria-hidden="true">K</span><span class="brand-text"><b>KINER</b><span>SYSTEMS</span></span></a>
+      <div class="tabs" id="nav">
+        <a href="#home" data-p="home" class="on" data-es="Inicio" data-en="Home">Inicio</a>
+        <a href="#productos" data-p="productos" data-es="Productos" data-en="Products">Productos</a>
+        <a href="#precios" data-p="precios" data-es="Precios" data-en="Pricing">Precios</a>
+        <a href="#descargas" data-p="descargas" data-es="Descargas" data-en="Downloads">Descargas</a>
+        <a href="#acerca" data-p="acerca" data-es="Acerca de" data-en="About">Acerca de</a>
+        <a href="#contacto" data-p="contacto" data-es="Contacto" data-en="Contact">Contacto</a>
+      </div>
+      <div class="lang"><button data-l="es" class="on">ES</button><button data-l="en">EN</button></div>
+    </nav>
+
+    <section class="pg on" id="home">
+      <h1 data-es="Análisis y Diseño Inteligente" data-en="Smart Analysis and Design">Análisis y Diseño Inteligente</h1>
+      <p class="lead" data-es="Software de ingeniería estructural para analizar, conectar, cimentar y detallar con apoyo de asistencia inteligente." data-en="Structural engineering software to analyze, connect, found and detail, with intelligent assistance.">Software de ingeniería estructural para analizar, conectar, cimentar y detallar con apoyo de asistencia inteligente.</p>
+      <a class="cta" href="#productos" data-es="Ver productos" data-en="View products">Ver productos</a>
+      <div class="ph" style="margin-top:22px" data-tag="PENDIENTE" data-es="Texto del héroe, captura de pantalla del programa y clientes/aliados: reemplazar cuando haya contenido real." data-en="Hero copy, product screenshot and clients/partners: replace once real content exists.">Texto del héroe, captura de pantalla del programa y clientes/aliados: reemplazar cuando haya contenido real.</div>
+    </section>
+
+    <section class="pg" id="productos">
+      <h1 data-es="Productos" data-en="Products">Productos</h1>
+      <div class="grid">
+        <div class="card"><span class="code">KS</span><h3>KINER Structures</h3><p data-es="Análisis y diseño estructural." data-en="Structural analysis and design.">Análisis y diseño estructural.</p></div>
+        <div class="card"><span class="code">KC</span><h3>KINER Connections</h3><p data-es="Conexiones." data-en="Connections.">Conexiones.</p></div>
+        <div class="card"><span class="code">KF</span><h3>KINER Foundations</h3><p data-es="Cimentaciones." data-en="Foundations.">Cimentaciones.</p></div>
+        <div class="card"><span class="code">KD</span><h3>KINER Detailing</h3><p data-es="Detallado." data-en="Detailing.">Detallado.</p></div>
+        <div class="card"><span class="code">KA</span><h3>KINER Assistant</h3><p data-es="Asistente inteligente." data-en="Intelligent assistant.">Asistente inteligente.</p></div>
+      </div>
+      <div class="ph" style="margin-top:18px" data-tag="PENDIENTE" data-es="Descripción, capacidades, normas soportadas y estado (beta / próximamente) de cada módulo." data-en="Description, capabilities, supported codes and status (beta / coming soon) for each module.">Descripción, capacidades, normas soportadas y estado (beta / próximamente) de cada módulo.</div>
+    </section>
+
+    <section class="pg" id="precios">
+      <h1 data-es="Precios" data-en="Pricing">Precios</h1>
+      <div class="ph" data-tag="PENDIENTE" data-es="Planes y licencias (por equipo, anual, académico), moneda y condiciones. Hoy el acceso es solo por invitación beta." data-en="Plans and licensing (per device, annual, academic), currency and terms. Access is currently beta by invitation only.">Planes y licencias (por equipo, anual, académico), moneda y condiciones. Hoy el acceso es solo por invitación beta.</div>
+    </section>
+
+    <section class="pg" id="descargas">
+      <h1 data-es="Descargas" data-en="Downloads">Descargas</h1>
+      <p data-es="El instalador beta requiere invitación y sesión iniciada." data-en="The beta installer requires an invitation and sign-in.">El instalador beta requiere invitación y sesión iniciada.</p>
+      <a class="cta" href="/descargas/" data-es="Ir a descargas" data-en="Go to downloads">Ir a descargas</a>
+      <div class="ph" style="margin-top:18px" data-tag="PENDIENTE" data-es="Notas de versión, requisitos del sistema y documentación." data-en="Release notes, system requirements and documentation.">Notas de versión, requisitos del sistema y documentación.</div>
+    </section>
+
+    <section class="pg" id="acerca">
+      <h1 data-es="Acerca de" data-en="About">Acerca de</h1>
+      <div class="ph" data-tag="PENDIENTE" data-es="Historia, misión y equipo de KINER Systems." data-en="KINER Systems story, mission and team.">Historia, misión y equipo de KINER Systems.</div>
+    </section>
+
+    <section class="pg" id="contacto">
+      <h1 data-es="Contacto" data-en="Contact">Contacto</h1>
+      <div class="ph" data-tag="PENDIENTE" data-es="Correo, formulario y redes (LinkedIn). Aún sin datos de contacto públicos." data-en="Email, form and social links (LinkedIn). No public contact details yet.">Correo, formulario y redes (LinkedIn). Aún sin datos de contacto públicos.</div>
+    </section>
+
+    <p class="page-foot">&copy; <span id="yr"></span> KINER Systems</p>
+  </main>
+</div>
+
+<script>
+const URL_BASE = "https://vjusuoifhtseerqemmsv.supabase.co";
+const KEY = "sb_publishable_4T2s0AUxArO9cF0mCqKLjg_TC050lSZ";
+const $ = id => document.getElementById(id);
+$("yr").textContent = new Date().getFullYear();
+
+(async () => {
+  let s = null;
+  try { s = JSON.parse(sessionStorage.getItem("kiner-admin") || "null"); } catch {}
+  if (!s || !s.access_token) { location.replace("/admin/"); return; }
+  try {
+    const r = await fetch(URL_BASE + "/functions/v1/admin", { method: "POST", headers: { apikey: KEY, authorization: "Bearer " + s.access_token, "content-type": "application/json" }, body: JSON.stringify({ action: "me" }) });
+    if (!r.ok) { sessionStorage.removeItem("kiner-admin"); location.replace("/admin/"); return; }
+  } catch { $("gate").innerHTML = "<p>No se pudo verificar el acceso (sin conexión).</p>"; return; }
+  $("gate").remove(); $("site").classList.remove("hidden"); route();
+})();
+
+function route() {
+  const id = (location.hash.slice(1) || "home");
+  const page = document.getElementById(id) && document.getElementById(id).classList.contains("pg") ? id : "home";
+  document.querySelectorAll("section.pg").forEach(x => x.classList.toggle("on", x.id === page));
+  document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.dataset.p === page));
+  window.scrollTo(0, 0);
+}
+addEventListener("hashchange", route);
+
+function setLang(l) {
+  document.documentElement.lang = l;
+  document.querySelectorAll("[data-es]").forEach(n => { n.textContent = n.dataset[l]; if (n.classList.contains("ph")) n.dataset.tag = l === "es" ? "PENDIENTE" : "TO DO"; });
+  document.querySelectorAll(".lang button").forEach(b => b.classList.toggle("on", b.dataset.l === l));
+}
+document.querySelectorAll(".lang button").forEach(b => b.onclick = () => setLang(b.dataset.l));
+</script>
+</body>
+</html>

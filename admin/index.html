@@ -5,32 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>KINER Systems · Administración</title>
-<style>
-  :root { --bg:#0f172a; --card:#1e293b; --line:#334155; --txt:#e2e8f0; --mut:#94a3b8; --acc:#38bdf8; --bad:#f87171; --ok:#4ade80; }
-  * { box-sizing: border-box; }
-  body { margin:0; font:15px/1.45 system-ui,Segoe UI,sans-serif; background:var(--bg); color:var(--txt); }
-  main { max-width:920px; margin:0 auto; padding:20px 14px 60px; }
-  h1 { font-size:20px; margin:0 0 4px; } h2 { font-size:16px; margin:26px 0 10px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:14px; }
-  input,button { font:inherit; padding:9px 11px; border-radius:8px; border:1px solid var(--line); background:#0b1220; color:var(--txt); }
-  input { width:100%; margin:4px 0 10px; }
-  button { cursor:pointer; background:var(--acc); color:#04121f; border:0; font-weight:600; }
-  button.sec { background:transparent; color:var(--txt); border:1px solid var(--line); font-weight:400; }
-  button.bad { background:var(--bad); color:#210606; }
-  .row { display:flex; gap:10px; flex-wrap:wrap; } .row > * { flex:1 1 140px; }
-  table { width:100%; border-collapse:collapse; font-size:14px; } th,td { text-align:left; padding:7px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
-  th { color:var(--mut); font-weight:500; } .tag { padding:2px 8px; border-radius:99px; font-size:12px; }
-  .active { background:#14532d; color:var(--ok); } .revoked { background:#450a0a; color:var(--bad); } .pending { background:#3b2f05; color:#facc15; }
-  .msg { min-height:22px; color:var(--mut); } .err { color:var(--bad); } .scroll { overflow-x:auto; } .hidden { display:none; }
-  small { color:var(--mut); }
-</style>
+<meta name="theme-color" content="#f4f3ef">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/app.css">
 </head>
 <body>
-<main>
-  <h1>KINER Systems · Administración</h1>
+<main class="wide">
+  <a class="brand" href="/" aria-label="KINER Systems"><span class="brand-mark" aria-hidden="true">K</span><span class="brand-text"><b>KINER</b><span>SYSTEMS</span></span></a>
+  <h1>Administración</h1>
   <small>Acceso restringido. Beta de KINER Structures.</small>
 
-  <section id="login" class="card" style="margin-top:16px">
+  <section id="login" class="card" style="max-width:440px">
     <div id="loginBox">
       <label>Correo del administrador<input id="email" type="email" autocomplete="username"></label>
       <label>Contraseña<input id="pass" type="password" autocomplete="current-password"></label>
@@ -45,7 +33,7 @@
   </section>
 
   <section id="panel" class="hidden">
-    <p class="msg">Sesión: <b id="who"></b> · <a href="#" id="logout" style="color:var(--acc)">Salir</a></p>
+    <p class="msg">Sesión: <b id="who"></b> · <a href="/preview/">Vista previa del sitio</a> · <a href="#" id="logout">Salir</a></p>
 
     <h2>Invitar a un usuario</h2>
     <div class="card">
@@ -59,7 +47,7 @@
       <p id="invMsg" class="msg"></p>
       <div id="credBox" class="hidden card" style="margin:10px 0 0">
         <small id="credHint">Mensaje para el invitado (se muestra una sola vez):</small>
-        <textarea id="credText" rows="6" readonly style="width:100%;margin:6px 0;background:#0b1220;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit"></textarea>
+        <textarea id="credText" rows="6" readonly></textarea>
         <button class="sec" id="copyCred">Copiar mensaje</button>
       </div>
     </div>
@@ -67,6 +55,8 @@
     <h2>Usuarios e invitaciones</h2>
     <div class="card scroll"><table id="users"></table></div>
   </section>
+  <p class="page-foot">&copy; <span id="yr"></span> KINER Systems · <a href="/">kinersystems.com</a></p>
+<script>document.getElementById("yr").textContent = new Date().getFullYear();</script>
 </main>
 <script>
 const URL_BASE = "https://vjusuoifhtseerqemmsv.supabase.co";
